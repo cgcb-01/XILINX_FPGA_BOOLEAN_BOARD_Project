@@ -1,0 +1,36 @@
+module display_mux (
+    input fast_clk,
+    input [7:0] count,
+    output reg [3:0] an,
+    output [6:0] seg
+);
+    wire [3:0] bcd_out;
+    reg [19:0] refresh_counter;
+    wire [1:0] mux_sel;
+
+    always @(posedge fast_clk)
+        refresh_counter <= refresh_counter + 1;
+
+    assign mux_sel = refresh_counter[19:18];
+
+    bit_extract be (
+        .count(count),
+        .digit_sel(mux_sel),
+        .bcd(bcd_out)
+    );
+
+    seven_seg_decoder ssd (
+        .bin(bcd_out),
+        .seg(seg)
+    );
+
+    always @(*) begin
+        case (mux_sel)
+            2'b00:   an = 4'b1110;
+            2'b01:   an = 4'b1101;
+            2'b10:   an = 4'b1011;
+            2'b11:   an = 4'b0111;
+            default: an = 4'b1111;
+        endcase
+    end
+endmodule
